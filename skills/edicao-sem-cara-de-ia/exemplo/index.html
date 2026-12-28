@@ -1,0 +1,54 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><link rel="stylesheet" href="motor/estilo.css">
+<script type="importmap">{"imports":{"three":"/lib/three.module.js"}}</script>
+<div id="palco"></div>
+<script type="module">
+import { cena, util } from './motor/motor.js';
+import { estudio, metal } from './motor/tres.js';
+const { lim, saiExpo, entraSai, mix } = util;
+
+// Copo térmico simples, feito por revolução de perfil. marca: textura opcional no corpo.
+function copo(T, marca) {
+  const g = new T.Group(), p = (a) => a.map(([x, y]) => new T.Vector2(x, y));
+  const corpo = new T.Mesh(new T.LatheGeometry(p([[0,-1.9],[.78,-1.9],[.86,-1.82],[1.12,1.35],[1.12,1.45]]), 96), metal(.09, .42));
+  const aro = new T.Mesh(new T.LatheGeometry(p([[1.12,1.45],[1.17,1.5],[1.17,1.72],[1.1,1.78],[1.02,1.72],[1.0,1.3]]), 96), metal(.75, .16));
+  const tampa = new T.Mesh(new T.CylinderGeometry(1.0, 1.0, .12, 96), metal(.03, .5)); tampa.position.y = 1.62;
+  g.add(corpo, aro, tampa);
+  if (marca) { const k = document.createElement('canvas'); k.width = 1024; k.height = 512; const c = k.getContext('2d');
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 150px Inter'; c.letterSpacing = '-8px'; c.fillText(marca, 512, 256);
+    const tx = new T.CanvasTexture(k); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8;
+    const m = new T.Mesh(new T.CylinderGeometry(1.075, .985, 1.5, 96, 1, true, -1.25, 2.5), new T.MeshBasicMaterial({ map: tx, transparent: true }));
+    m.position.y = -.1; g.add(m); g.userData.marca = m.material; }
+  return g;
+}
+const sombra = (g, x, y, r, a) => { const s = g.createRadialGradient(0, 0, 0, 0, 0, r); s.addColorStop(0, `rgba(0,0,0,${a})`); s.addColorStop(1, 'rgba(0,0,0,0)');
+  g.save(); g.translate(x, y); g.scale(1, .2); g.fillStyle = s; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.restore(); };
+
+await document.fonts.load('800 150px Inter');
+// 1. Gancho: contraste de peso, uma pergunta
+cena({ ini: 0, fim: 2.9, tema: 'escuro', monta(c) {
+  c.texto({ t: .15, txt: 'Todo brinde', y: 760, tam: 96 });
+  c.texto({ t: .65, txt: 'tem um destino.', y: 890, forte: 1, tam: 124, traco: 1.35, som: 'tique' });
+} });
+// 2. Sem marca: o objeto desaparece dentro da gaveta
+cena({ ini: 2.9, fim: 6.0, tema: 'claro', entra: 'iris', centro: [540, 890], monta(c) {
+  c.desenho((g, t) => sombra(g, 540, 1548, 340, .42 * (1 - entraSai((t - 4.7) / .7))));
+  c.canvas3d(k => estudio(k, (s, cam, T) => { const o = copo(T); s.add(o); return t => {
+    const e = saiExpo((t - 2.95) / .9), q = entraSai((t - 4.7) / .8);
+    o.position.y = mix(4, -.6, e) - q * 1.1; o.scale.setScalar(mix(.72, .8, e) * (1 - q * .999)); o.rotation.set(.16, t * .55, 0); }; }, { claro: true }));
+  c.texto({ t: 3.35, txt: 'Sem marca,', y: 380, tam: 92 });
+  c.texto({ t: 4.65, txt: 'vira gaveta.', y: 505, forte: 1, tam: 132 });
+} });
+// 3. Pausa: nada de som, só a pergunta
+cena({ ini: 6.0, fim: 8.0, tema: 'escuro', entra: 'iris', centro: [540, 800], monta(c) {
+  c.texto({ t: 6.45, txt: 'E com a sua?', y: 820, tam: 104 });
+} });
+// 4. Revelação
+cena({ ini: 8.0, fim: 12.4, tema: 'escuro', sobra: 0, monta(c) {
+  c.som(8.0, 'impacto'); c.som(9.0, 'brilho');
+  c.canvas3d(k => estudio(k, (s, cam, T) => { const o = copo(T, 'SUA MARCA'); s.add(o); return t => {
+    const e = saiExpo((t - 8) / 1.5); o.position.y = -.75; o.scale.setScalar(mix(1.45, .95, e));
+    o.rotation.set(.14, mix(-2.6, -.12, e) + Math.sin((t - 8) * .8) * .1, 0); }; }));
+  c.texto({ t: 9.2, txt: 'Vira', y: 305, tam: 92 });
+  c.texto({ t: 9.5, txt: 'lembrança', y: 465, forte: 1, tam: 138, tarja: 9.95 });
+} });
+</script></html>
